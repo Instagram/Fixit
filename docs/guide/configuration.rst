@@ -23,6 +23,28 @@ the inclusion of external or third-party projects to maintain consistent linting
 results, regardless of whether they are being linted externally or within the
 containing monorepo.
 
+JSON Schema
+^^^^^^^^^^^
+
+Fixit provides a `JSON Schema <https://json-schema.org>`_ for its configuration
+at ``fixit.schema.json`` in the root of the repository. TOML-aware editors and
+validators, like `Taplo <https://taplo.tamasfe.dev>`_ or
+`Tombi <https://tombi-toml.github.io/tombi/>`_, can use it to validate
+configuration and provide completion. The schema applies to ``fixit.toml``,
+``.fixit.toml``, and ``pyproject.toml`` files alike.
+
+To associate a config file with the schema, add a directive to the top of it:
+
+.. code-block:: toml
+
+    #:schema https://raw.githubusercontent.com/Instagram/Fixit/main/fixit.schema.json
+
+    [tool.fixit]
+    enable = ["fixit.rules"]
+
+Rules that can only be checked at runtime, like the restrictions on
+:attr:`enable-root-import`, are still enforced by Fixit itself.
+
 
 ``[tool.fixit]``
 ^^^^^^^^^^^^^^^^

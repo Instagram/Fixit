@@ -1,0 +1,133 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/Instagram/Fixit/main/fixit.schema.json",
+  "title": "Fixit configuration",
+  "description": "Schema for Fixit configuration in fixit.toml, .fixit.toml, or pyproject.toml. All files use the [tool.fixit] table. See https://fixit.readthedocs.io/en/latest/guide/configuration.html",
+  "type": "object",
+  "properties": {
+    "tool": {
+      "type": "object",
+      "properties": {
+        "fixit": {
+          "$ref": "#/definitions/Fixit"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Fixit": {
+      "description": "The main Fixit configuration table.",
+      "type": "object",
+      "properties": {
+        "root": {
+          "description": "Marks this file as a root of the configuration hierarchy. Fixit will not visit any configuration files further up the filesystem.",
+          "type": "boolean",
+          "default": false
+        },
+        "enable-root-import": {
+          "description": "Allow importing local rules from the root of this configuration hierarchy (true), or from the given relative subdirectory. Only allowed in root configs. Absolute paths and '..' components are not allowed.",
+          "type": ["boolean", "string"],
+          "default": false
+        },
+        "enable": {
+          "$ref": "#/definitions/RuleList",
+          "description": "Modules or individual rules to enable, e.g. \"fixit.rules\", \"fixit.rules:UseFstringRule\", or a local rule \".rules:MyRule\"."
+        },
+        "disable": {
+          "$ref": "#/definitions/RuleList",
+          "description": "Modules or individual rules to disable. Takes precedence over 'enable' in the same table."
+        },
+        "options": {
+          "$ref": "#/definitions/Options"
+        },
+        "python-version": {
+          "$ref": "#/definitions/PythonVersion"
+        },
+        "formatter": {
+          "$ref": "#/definitions/Formatter"
+        },
+        "output-format": {
+          "description": "Output format for lint results. Use 'custom' together with 'output-template'.",
+          "type": "string",
+          "enum": ["custom", "fixit", "vscode"],
+          "default": "fixit"
+        },
+        "output-template": {
+          "description": "Python format string used for each lint result when 'output-format' is 'custom'.",
+          "type": "string"
+        },
+        "overrides": {
+          "description": "Configuration overrides that apply only to files under the given 'path', relative to this config file.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Override"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Override": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Path, relative to this config file, that this override applies to.",
+          "type": "string",
+          "minLength": 1
+        },
+        "enable": {
+          "$ref": "#/definitions/RuleList",
+          "description": "Modules or individual rules to enable for this path."
+        },
+        "disable": {
+          "$ref": "#/definitions/RuleList",
+          "description": "Modules or individual rules to disable for this path."
+        },
+        "options": {
+          "$ref": "#/definitions/Options"
+        },
+        "python-version": {
+          "$ref": "#/definitions/PythonVersion"
+        },
+        "formatter": {
+          "$ref": "#/definitions/Formatter"
+        }
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    },
+    "RuleList": {
+      "type": "array",
+      "items": {
+        "description": "A rule module, optionally followed by ':RuleName'. A leading '.' marks a local module.",
+        "type": "string",
+        "pattern": "^\\.?[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_-]+)*(:[a-zA-Z0-9_-]+)?$"
+      }
+    },
+    "Options": {
+      "description": "Per-rule configuration options, keyed by rule name.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": ["string", "number", "boolean"]
+        }
+      }
+    },
+    "PythonVersion": {
+      "description": "Target Python version (PEP 440), e.g. \"3.10\". An empty string disables version checks. Defaults to the running Python version.",
+      "type": "string"
+    },
+    "Formatter": {
+      "description": "Code formatting style applied to fixed files: a built-in style, or the STYLE name of a custom fixit.Formatter subclass.",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": ["black", "ufmt"]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    }
+  }
+}

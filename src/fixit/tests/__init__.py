@@ -11,6 +11,7 @@ from .config import ConfigTest
 from .engine import EngineTest
 from .ftypes import TypesTest
 from .rule import RuleTest, RunnerTest
+from .schema import SchemaTest
 from .smoke import SmokeTest
 
 add_lint_rule_tests_to_module(
