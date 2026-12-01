@@ -19,6 +19,7 @@ add_lint_rule_tests_to_module(
         Config(
             enable=[
                 QualifiedRule("fixit.rules"),
+                QualifiedRule("fixit.rules.extra"),
                 QualifiedRule("fixit.upgrade"),
             ],
             python_version=None,
