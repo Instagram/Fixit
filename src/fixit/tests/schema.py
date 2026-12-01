@@ -21,7 +21,7 @@ class SchemaTest(TestCase):
 
     def test_formatter_enum(self) -> None:
         self.assertEqual(
-            sorted(self.defs["Formatter"]["enum"]),
+            sorted(self.defs["Formatter"]["anyOf"][0]["enum"]),
             sorted(k for k in FORMAT_STYLES if k is not None),
         )
 
