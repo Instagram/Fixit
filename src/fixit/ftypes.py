@@ -226,6 +226,7 @@ class Config:
     options: RuleOptionsTable = field(default_factory=dict)
 
     # filtering criteria
+    exclude: List[str] = field(default_factory=list)
     python_version: Optional[Version] = field(
         default_factory=lambda: Version(platform.python_version())
     )

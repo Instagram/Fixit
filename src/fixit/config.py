@@ -414,6 +414,7 @@ def merge_configs(
     enable_root_import: Union[bool, Path] = Config.enable_root_import
     enable_rules: Set[QualifiedRule] = {QualifiedRule("fixit.rules")}
     disable_rules: Set[QualifiedRule] = set()
+    exclude: List[str] = []
     rule_options: RuleOptionsTable = {}
     target_python_version: Optional[Version] = Version(platform.python_version())
     target_formatter: Optional[str] = None
@@ -511,6 +512,8 @@ def merge_configs(
         if value := data.pop("output-template", ""):
             output_template = value
 
+        exclude.extend(get_sequence(config, "exclude"))
+
         process_subpath(
             config.path.parent,
             enable=get_sequence(config, "enable"),
@@ -549,6 +552,7 @@ def merge_configs(
         enable_root_import=enable_root_import,
         enable=sorted(enable_rules),
         disable=sorted(disable_rules),
+        exclude=exclude,
         options=rule_options,
         python_version=target_python_version,
         formatter=target_formatter,
