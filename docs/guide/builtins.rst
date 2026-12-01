@@ -1300,6 +1300,7 @@ Built-in Rules
 .. automodule:: fixit.rules.extra
 
 - :class:`ExplicitFrozenDataclass`
+- :class:`NoRedundantImportAlias`
 - :class:`UseLintFixmeComment`
 
 .. class:: ExplicitFrozenDataclass
@@ -1361,6 +1362,58 @@ Built-in Rules
             from dataclasses import dataclass
             @dataclass(frozen=True)  # called as a function, no kwargs
             class Cls: pass
+
+.. class:: NoRedundantImportAlias
+
+    Remove import aliases that rebind a name to itself, like ``import os as os``
+    or ``from foo import bar as bar``. The alias has no effect at runtime, so
+    dropping it leaves an import that binds exactly the same name.
+
+    Dotted module imports like ``import os.path as path`` are left alone,
+    because the alias does change which name gets bound.
+
+    Type checkers treat ``import X as X`` and ``from Y import X as X`` as an
+    explicit re-export: in stub files (PEP 484), in mypy with
+    ``--no-implicit-reexport``, and in pyright's strict mode. Don't enable this
+    rule in code that uses this idiom to re-export names; use ``__all__``
+    there instead.
+
+    .. attribute:: MESSAGE
+        :no-index:
+
+        Redundant import alias: the name is bound to itself. Remove the `as` clause.
+
+    .. attribute:: AUTOFIX
+        :no-index:
+        :type: Yes
+
+
+    .. attribute:: VALID
+        :no-index:
+
+        .. code:: python
+
+            import os
+        .. code:: python
+
+            import os as operating_system
+
+    .. attribute:: INVALID
+        :no-index:
+
+        .. code:: python
+
+            import os as os
+
+            # suggested fix
+            import os
+
+        .. code:: python
+
+            from foo import bar as bar
+
+            # suggested fix
+            from foo import bar
 
 .. class:: UseLintFixmeComment
 
