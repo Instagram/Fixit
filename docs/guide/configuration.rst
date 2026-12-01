@@ -117,6 +117,28 @@ The main configuration table.
     to the root configuration, to :attr:`sys.path` when attempting to import
     and materialize any enabled lint rules.
 
+.. attribute:: exclude
+    :type: list[str]
+    :value: []
+
+    List of paths or `gitignore-style patterns <https://git-scm.com/docs/gitignore#_pattern_format>`_
+    to skip when Fixit walks directories looking for files to lint.
+    Patterns are matched relative to the project root, in addition to any
+    patterns from the project's ``.gitignore``:
+
+    .. code-block:: toml
+
+        exclude = [
+            "build/",  # all files in build directories
+            ".venv",  # skip the .venv directory entirely
+        ]
+
+    To skip walking a directory at all, such as a virtual environment containing
+    symlinks to paths outside the project, omit the trailing slash (``".venv"``).
+
+    Patterns from configuration files further up the hierarchy are combined with
+    patterns from nearer files. Not supported in :attr:`overrides` tables.
+
 .. attribute:: python-version
     :type: str
 

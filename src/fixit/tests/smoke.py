@@ -209,6 +209,32 @@ class SmokeTest(TestCase):
             self.assertIn("broken.py: EXCEPTION: Syntax Error @ 1:", result.output)
             self.assertEqual(result.exit_code, 3)
 
+    def test_directory_with_excludes(self) -> None:
+        with TemporaryDirectory() as td, TemporaryDirectory() as outside:
+            tdp = Path(td).resolve()
+            dirty = "name = 'Kirby'\nprint('hello %s' % name)\n"
+            (tdp / "pyproject.toml").write_text(
+                "[tool.fixit]\nexclude = ['build/', '.venv']\n"
+            )
+            (tdp / "dirty.py").write_text(dirty)
+            (tdp / "build").mkdir()
+            (tdp / "build" / "excluded.py").write_text(dirty)
+
+            # issue #426: symlinks out of the project used to crash the walk
+            target = Path(outside).resolve() / "python.py"
+            target.write_text(dirty)
+            (tdp / ".venv").mkdir()
+            try:
+                (tdp / ".venv" / "python.py").symlink_to(target)
+            except OSError:
+                pass  # symlinks not permitted (e.g. Windows without dev mode)
+
+            result = self.runner.invoke(main, ["lint", td], catch_exceptions=False)
+            self.assertIn("dirty.py@2:6 UseFstring:", result.output)
+            self.assertNotIn("excluded.py", result.output)
+            self.assertNotIn("python.py", result.output)
+            self.assertEqual(result.exit_code, 1)
+
     def test_directory_with_autofixes(self) -> None:
         with TemporaryDirectory() as td:
             tdp = Path(td).resolve()

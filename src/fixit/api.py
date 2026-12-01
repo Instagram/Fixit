@@ -288,7 +288,8 @@ def fixit_paths(
             else:
                 raise ValueError("too many stdin paths")
         else:
-            expanded_paths.extend(trailrunner.walk(path))
+            config = generate_config(path, options=options)
+            expanded_paths.extend(trailrunner.walk(path, excludes=config.exclude))
 
     if is_stdin:
         yield from fixit_stdin(
