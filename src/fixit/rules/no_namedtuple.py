@@ -24,6 +24,7 @@ class NoNamedTuple(LintRule):
         "Instead of NamedTuple, consider using the @dataclass decorator from dataclasses instead for simplicity, efficiency and consistency."
     )
     METADATA_DEPENDENCIES = (QualifiedNameProvider,)
+    PYTHON_VERSION = ">= 3.10"
 
     VALID = [
         Valid(
@@ -78,7 +79,7 @@ class NoNamedTuple(LintRule):
             expected_replacement="""
             from typing import NamedTuple
 
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo:
                 pass
             """,
@@ -93,7 +94,7 @@ class NoNamedTuple(LintRule):
             expected_replacement="""
             from typing import NamedTuple as NT
 
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo:
                 pass
             """,
@@ -108,7 +109,7 @@ class NoNamedTuple(LintRule):
             expected_replacement="""
             import typing as typ
 
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo:
                 pass
             """,
@@ -123,7 +124,7 @@ class NoNamedTuple(LintRule):
             expected_replacement="""
             from typing import NamedTuple
 
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo(AnotherBase, YetAnotherBase):
                 pass
             """,
@@ -140,7 +141,7 @@ class NoNamedTuple(LintRule):
             from typing import NamedTuple
 
             class OuterClass(SomeBase):
-                @dataclass(frozen=True)
+                @dataclass(frozen=True, slots=True)
                 class InnerClass:
                     pass
             """,
@@ -157,7 +158,7 @@ class NoNamedTuple(LintRule):
             from typing import NamedTuple
 
             @some_other_decorator
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo:
                 pass
             """,
@@ -171,7 +172,10 @@ class NoNamedTuple(LintRule):
     def leave_ClassDef(self, original_node: cst.ClassDef) -> None:
         (namedtuple_base, new_bases) = self.partition_bases(original_node.bases)
         if namedtuple_base is not None:
-            call = ensure_type(parse_expression("dataclass(frozen=True)"), cst.Call)
+            call = ensure_type(
+                parse_expression("dataclass(frozen=True, slots=True)"),
+                cst.Call,
+            )
 
             replacement = original_node.with_changes(
                 lpar=MaybeSentinel.DEFAULT,
