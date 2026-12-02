@@ -18,54 +18,44 @@ class NoNamedTuple(LintRule):
     inheritance. It supports default value, combining fields for inheritance, and omitting optional fields at
     instantiation. See `PEP 557 <https://www.python.org/dev/peps/pep-0557>`_.
     ``@dataclass`` is faster at reading an object's nested properties and executing its methods. (`benchmark <https://medium.com/@jacktator/dataclass-vs-namedtuple-vs-object-for-performance-optimization-in-python-691e234253b9>`_)
+    The replacement uses slots=True and requires Python 3.10 or newer.
     """
 
     MESSAGE: str = (
         "Instead of NamedTuple, consider using the @dataclass decorator from dataclasses instead for simplicity, efficiency and consistency."
     )
     METADATA_DEPENDENCIES = (QualifiedNameProvider,)
+    PYTHON_VERSION = ">= 3.10"
 
     VALID = [
-        Valid(
-            """
+        Valid("""
             @dataclass(frozen=True)
             class Foo:
                 pass
-            """
-        ),
-        Valid(
-            """
+            """),
+        Valid("""
             @dataclass(frozen=False)
             class Foo:
                 pass
-            """
-        ),
-        Valid(
-            """
+            """),
+        Valid("""
             class Foo:
                 pass
-            """
-        ),
-        Valid(
-            """
+            """),
+        Valid("""
             class Foo(SomeOtherBase):
                 pass
-            """
-        ),
-        Valid(
-            """
+            """),
+        Valid("""
             @some_other_decorator
             class Foo:
                 pass
-            """
-        ),
-        Valid(
-            """
+            """),
+        Valid("""
             @some_other_decorator
             class Foo(SomeOtherBase):
                 pass
-            """
-        ),
+            """),
     ]
     INVALID = [
         Invalid(
@@ -78,7 +68,7 @@ class NoNamedTuple(LintRule):
             expected_replacement="""
             from typing import NamedTuple
 
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo:
                 pass
             """,
@@ -93,7 +83,7 @@ class NoNamedTuple(LintRule):
             expected_replacement="""
             from typing import NamedTuple as NT
 
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo:
                 pass
             """,
@@ -108,7 +98,7 @@ class NoNamedTuple(LintRule):
             expected_replacement="""
             import typing as typ
 
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo:
                 pass
             """,
@@ -123,7 +113,7 @@ class NoNamedTuple(LintRule):
             expected_replacement="""
             from typing import NamedTuple
 
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo(AnotherBase, YetAnotherBase):
                 pass
             """,
@@ -140,7 +130,7 @@ class NoNamedTuple(LintRule):
             from typing import NamedTuple
 
             class OuterClass(SomeBase):
-                @dataclass(frozen=True)
+                @dataclass(frozen=True, slots=True)
                 class InnerClass:
                     pass
             """,
@@ -157,7 +147,7 @@ class NoNamedTuple(LintRule):
             from typing import NamedTuple
 
             @some_other_decorator
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo:
                 pass
             """,
@@ -169,9 +159,12 @@ class NoNamedTuple(LintRule):
     )
 
     def leave_ClassDef(self, original_node: cst.ClassDef) -> None:
-        (namedtuple_base, new_bases) = self.partition_bases(original_node.bases)
+        namedtuple_base, new_bases = self.partition_bases(original_node.bases)
         if namedtuple_base is not None:
-            call = ensure_type(parse_expression("dataclass(frozen=True)"), cst.Call)
+            call = ensure_type(
+                parse_expression("dataclass(frozen=True, slots=True)"),
+                cst.Call,
+            )
 
             replacement = original_node.with_changes(
                 lpar=MaybeSentinel.DEFAULT,

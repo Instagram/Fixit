@@ -444,6 +444,7 @@ Built-in Rules
     inheritance. It supports default value, combining fields for inheritance, and omitting optional fields at
     instantiation. See `PEP 557 <https://www.python.org/dev/peps/pep-0557>`_.
     ``@dataclass`` is faster at reading an object's nested properties and executing its methods. (`benchmark <https://medium.com/@jacktator/dataclass-vs-namedtuple-vs-object-for-performance-optimization-in-python-691e234253b9>`_)
+    The replacement uses slots=True and requires Python 3.10 or newer.
 
     .. attribute:: MESSAGE
         :no-index:
@@ -454,6 +455,9 @@ Built-in Rules
         :no-index:
         :type: Yes
 
+    .. attribute:: PYTHON_VERSION
+        :no-index:
+        :type: '>= 3.10'
 
     .. attribute:: VALID
         :no-index:
@@ -482,7 +486,7 @@ Built-in Rules
             # suggested fix
             from typing import NamedTuple
 
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo:
                 pass
 
@@ -496,7 +500,7 @@ Built-in Rules
             # suggested fix
             from typing import NamedTuple as NT
 
-            @dataclass(frozen=True)
+            @dataclass(frozen=True, slots=True)
             class Foo:
                 pass
 
