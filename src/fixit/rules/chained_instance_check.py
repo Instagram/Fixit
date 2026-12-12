@@ -91,6 +91,44 @@ class CollapseIsinstanceChecks(LintRule):
                 + " or isinstance(q, (f, g, h))"
             ),
         ),
+        Invalid(
+            """
+            def foo(o, x):
+                return (isinstance(o, int) or
+                        isinstance(o, str) and
+                            x or
+                        isinstance(o, float))
+            """,
+            expected_replacement="""
+            def foo(o, x):
+                return (isinstance(o, (int, float)) or isinstance(o, str) and
+                            x)
+            """,
+        ),
+        Invalid(
+            """
+            def foo(o, x):
+                return (isinstance(o, int) or
+                        x) or isinstance(o, float)
+            """,
+            expected_replacement="""
+            def foo(o, x):
+                return isinstance(o, (int, float)) or x
+            """,
+        ),
+        Invalid(
+            """
+            def foo(o, x):
+                return (isinstance(o, int) or
+                        (x and
+                         x)) or isinstance(o, float)
+            """,
+            expected_replacement="""
+            def foo(o, x):
+                return (isinstance(o, (int, float)) or (x and
+                         x))
+            """,
+        ),
     ]
 
     def __init__(self) -> None:
@@ -126,6 +164,13 @@ class CollapseIsinstanceChecks(LintRule):
                 )
 
         if replacement is not None:
+            # Keep the original parentheses. A kept operand can span several
+            # lines, which is only valid inside parentheses, so add them if the
+            # original had none.
+            lpar, rpar = node.lpar, node.rpar
+            if not lpar and "\n" in cst.Module([]).code_for_node(replacement):
+                lpar, rpar = [cst.LeftParen()], [cst.RightParen()]
+            replacement = replacement.with_changes(lpar=lpar, rpar=rpar)
             self.report(node, replacement=replacement)
 
     def unwrap(self, node: cst.BaseExpression) -> Iterator[cst.BaseExpression]:
