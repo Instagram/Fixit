@@ -71,6 +71,15 @@ class UseClsInClassmethod(LintRule):
                     pass
             """
         ),
+        Valid(
+            """
+            class foo:
+                # positional-only cls first arg.
+                @classmethod
+                def cm(cls, a, /):
+                    pass
+            """
+        ),
     ]
     INVALID = [
         Invalid(
@@ -218,6 +227,22 @@ class UseClsInClassmethod(LintRule):
                     pass
             """,
         ),
+        Invalid(
+            """
+            class foo:
+                # Positional-only first arg.
+                @classmethod
+                def cm(a, /, b):
+                    return a, b
+            """,
+            expected_replacement="""
+            class foo:
+                # Positional-only first arg.
+                @classmethod
+                def cm(cls, /, b):
+                    return cls, b
+            """,
+        ),
     ]
 
     def visit_FunctionDef(self, node: cst.FunctionDef) -> None:
@@ -236,7 +261,10 @@ class UseClsInClassmethod(LintRule):
         repl: Union[
             cst.CSTNode, cst.RemovalSentinel, cst.FlattenSentinel[cst.FunctionDef]
         ]
-        if not node.params.params:
+        # Positional-only params come before the others, so the first one of
+        # those is the first argument when there are any.
+        positional_params = [*node.params.posonly_params, *node.params.params]
+        if not positional_params:
             # No params, but there must be the 'cls' param.
             # Note that pyre[47] already catches this, but we also generate
             # an autofix, so it still makes sense for us to report it here.
@@ -247,7 +275,7 @@ class UseClsInClassmethod(LintRule):
             self.report(node, replacement=repl)
             return
 
-        p0_name = node.params.params[0].name
+        p0_name = positional_params[0].name
         if p0_name.value == CLS:
             return  # All good.
 
