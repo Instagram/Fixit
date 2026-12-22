@@ -249,3 +249,36 @@ Now that the suggested changes have been applied, the codebase is clean:
 
     $ fixit lint sourdough/baker.py
     🧼 1 file clean 🧼
+
+
+Matching syntax
+^^^^^^^^^^^^^^^
+
+LibCST matchers can describe the shape of a node without manually checking
+every field. For example, this rule reports a class base written as
+the name ``object``:
+
+.. code:: python
+
+    import libcst as cst
+    import libcst.matchers as m
+    from fixit import Invalid, LintRule, Valid
+
+    class ExplicitObjectBase(LintRule):
+        MESSAGE = "Class base is named object"
+        VALID = [Valid("class A: pass"), Valid("class A(*object): pass")]
+        INVALID = [Invalid("class A(object): pass")]
+
+        def visit_ClassDef(self, node: cst.ClassDef) -> None:
+            if any(m.matches(base, m.Arg(value=m.Name("object"), star=""))
+                   for base in node.bases):
+                self.report(node)
+
+``m.matches`` checks a node against the matcher; here ``m.Name("object")``
+matches a name, not an arbitrary expression containing that text, and
+``star=""`` excludes starred bases. Matchers check syntax, not whether a
+name refers to a particular Python object. See the
+`LibCST matcher documentation <https://libcst.readthedocs.io/en/latest/matchers.html>`_
+for patterns and composition. Run the rule's examples with
+``fixit test .rules.module_name`` from the directory containing its Fixit
+configuration, substituting the module containing the rule.
