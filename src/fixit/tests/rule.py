@@ -6,7 +6,7 @@
 from pathlib import Path
 from textwrap import dedent, indent
 from unittest import TestCase
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import libcst as cst
 from libcst.metadata import CodePosition, CodeRange
@@ -42,6 +42,29 @@ class RunnerTest(TestCase):
         violations = self.runner.collect_violations([rule], Config())
         self.assertEqual(list(violations), [])
         self.assertTrue(rule.called)
+
+    def test_original_source_rendered_once(self) -> None:
+        class RenameRule(LintRule):
+            def visit_Name(self, node: cst.Name) -> None:
+                self.report(node, "rename", replacement=node.with_changes(value="z"))
+
+        runner = LintRunner(Path("fake.py"), b"a\nb\n")
+        with patch.object(
+            cst.Module,
+            "code_for_node",
+            autospec=True,
+            side_effect=cst.Module.code_for_node,
+        ) as render:
+            violations = list(runner.collect_violations([RenameRule()], Config()))
+
+        self.assertEqual(
+            [v.diff.splitlines()[3:] for v in violations],
+            [["-a", "+z", " b"], [" a", "-b", "+z"]],
+        )
+        original_renders = [
+            call for call in render.call_args_list if call.args[0] is runner.module
+        ]
+        self.assertEqual(len(original_renders), 1)
 
     def test_timing(self) -> None:
         rule = NoopRule()

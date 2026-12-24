@@ -28,12 +28,20 @@ from .rule import LintRule
 LOG = logging.getLogger(__name__)
 
 
-def diff_violation(path: Path, module: Module, violation: LintViolation) -> str:
+def diff_violation(
+    path: Path,
+    module: Module,
+    violation: LintViolation,
+    orig: Optional[str] = None,
+) -> str:
     """
     Generate string diff representation of a violation.
+
+    Pass ``orig`` to reuse the source of ``module`` across multiple violations.
     """
 
-    orig = module.code
+    if orig is None:
+        orig = module.code
     mod = module.deep_replace(  # type:ignore # LibCST#906
         violation.node, violation.replacement
     )
@@ -102,6 +110,7 @@ class LintRunner:
         )
         wrapper.visit_batched(rules)
         count = 0
+        orig: Optional[str] = None
         for rule in rules:
             self.metrics[f"Count.{rule.name}"] = len(rule._violations)
             self.metrics[f"FixCount.{rule.name}"] = 0
@@ -110,7 +119,9 @@ class LintRunner:
 
                 if violation.replacement:
                     self.metrics[f"FixCount.{rule.name}"] += 1
-                    diff = diff_violation(self.path, self.module, violation)
+                    if orig is None:
+                        orig = self.module.code
+                    diff = diff_violation(self.path, self.module, violation, orig)
                     violation = replace(violation, diff=diff)
 
                 yield violation
